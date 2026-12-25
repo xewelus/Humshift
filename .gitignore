@@ -1,0 +1,8 @@
+*.exe
+*.ini
+*.wav
+*.pdb
+Humshift.likes.xml
+*.new
+*.zip
+*.sha256
