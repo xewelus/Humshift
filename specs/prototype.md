@@ -2,6 +2,8 @@
 
 ## At A Glance
 
+- [Browser player architecture and verification](web.md)
+
 - Start with quiet headphones and four moving sources.
 - Compare four environments in the one-minute preview.
 - Use the acceptance table to distinguish offline checks from listening feedback.

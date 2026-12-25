@@ -1,6 +1,7 @@
 ![Humshift — Меняющийся звуковой фон для наушников](docs/media/hero-ru.png)
 
 <p align="center">
+  <strong><a href="https://xewelus.github.io/Humshift/">▶ Запустить в браузере</a></strong> ·
   <strong><a href="https://github.com/xewelus/Humshift/releases/latest/download/Humshift.exe">Скачать для Windows</a></strong> ·
   <a href="https://raw.githubusercontent.com/xewelus/Humshift/main/docs/media/humshift.mp3">Послушать 24 секунды</a> ·
   <a href="README.md">English</a>
@@ -12,7 +13,13 @@
 
 ![Окно Humshift с четырьмя источниками в «Мастерской», медленным движением и тремя любимыми сочетаниями](docs/media/workshop-ru.png)
 
-## Первая минута
+## Послушать в браузере
+
+Открой [Humshift в браузере](https://xewelus.github.io/Humshift/), надень наушники и включи звук на небольшой громкости. Точки показывают, как вокруг тебя движутся источники. Попробуй переключиться из «Мастерской» в «Собор», пока звучат те же моторы. Кнопка **Сменить** заменит один звук.
+
+Браузер создаёт стереозвук на твоём устройстве и хранит настройки и любимые сочетания у себя. Для управления из трея и автоматического возврата к избранному пригодится версия для Windows.
+
+## Запуск в Windows
 
 1. Сохрани **[Humshift.exe](https://github.com/xewelus/Humshift/releases/latest/download/Humshift.exe)** в папке, где можно записывать файлы, и запусти. Установка, регистрация и интернет не нужны. У файла нет цифровой подписи. [Версии и контрольные суммы](https://github.com/xewelus/Humshift/releases/latest)
 2. Надень стереонаушники, убавь громкость и нажми **Включить**. Для начала попробуй **Мастерскую**, **4 источника** и **Движение на 10%**.

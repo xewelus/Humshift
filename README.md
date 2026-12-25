@@ -1,6 +1,7 @@
 ![Humshift — Evolving soundscapes for headphones](docs/media/hero-en.png)
 
 <p align="center">
+  <strong><a href="https://xewelus.github.io/Humshift/">▶ Play in your browser</a></strong> ·
   <strong><a href="https://github.com/xewelus/Humshift/releases/latest/download/Humshift.exe">Download for Windows</a></strong> ·
   <a href="https://raw.githubusercontent.com/xewelus/Humshift/main/docs/media/humshift.mp3">Listen to 24 seconds of Humshift</a> ·
   <a href="README.ru.md">По-русски</a>
@@ -12,7 +13,13 @@ The [stereo preview](https://raw.githubusercontent.com/xewelus/Humshift/main/doc
 
 ![Humshift running in English with four sources in Workshop, slow movement and three saved mixes](docs/media/workshop-en.png)
 
-## Your first minute
+## Listen in your browser
+
+Open [Humshift Web](https://xewelus.github.io/Humshift/), put on headphones and press **Play** at low volume. Watch the dots move around you. Try switching from **Workshop** to **Cathedral** while the same motors run. Press **Change** to bring in one new sound.
+
+The browser generates the stereo mix on your device. Settings and saved mixes stay in that browser. Use the Windows app for tray controls and scheduled visits to favorites.
+
+## Get started on Windows
 
 1. Save **[Humshift.exe](https://github.com/xewelus/Humshift/releases/latest/download/Humshift.exe)** in a folder you can write to and open it. No installation, account or internet connection required. The executable is unsigned. [Release notes and checksums](https://github.com/xewelus/Humshift/releases/latest)
 2. Choose **English** in the top menu. The app starts in Russian and also supports Simplified Chinese, Hindi and Spanish.
@@ -50,4 +57,4 @@ The offline checks use disposable folders under `C:/tmp/1d`. Pass a new WAV path
 
 </details>
 
-[Report a bug or suggest a sound](https://github.com/xewelus/Humshift/issues)
+[How the web player works](specs/web.md) · [Report a bug or suggest a sound](https://github.com/xewelus/Humshift/issues)
