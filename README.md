@@ -1,38 +1,40 @@
-<p align="center"><img src="Humshift.png" width="104" alt="Humshift turbine"></p>
+![Humshift — Evolving soundscapes for headphones](docs/media/hero-en.png)
 
-# Humshift
+<p align="center">
+  <strong><a href="https://github.com/xewelus/Humshift/releases/latest/download/Humshift.exe">Download for Windows</a></strong> ·
+  <a href="https://raw.githubusercontent.com/xewelus/Humshift/main/docs/media/humshift.mp3">Listen to 24 seconds of Humshift</a> ·
+  <a href="README.ru.md">По-русски</a>
+</p>
 
-**A slowly changing soundscape of motors, fans and airflow for stereo headphones.** Humshift synthesizes each sound locally on Windows. A vacuum can drift past while a distant engine keeps running. The mix changes one source at a time.
+A fan hums nearby. A vacuum drifts past and fades into the distance. A low engine keeps running in the background. **Humshift** generates these sounds as you work, changing one machine at a time so you never hear the same short loop on repeat.
 
-[Download Humshift for Windows](https://github.com/xewelus/Humshift/releases/latest/download/Humshift.exe) · [Release notes and checksums](https://github.com/xewelus/Humshift/releases/latest) · [Русская инструкция](README.ru.md)
+The [stereo preview](https://raw.githubusercontent.com/xewelus/Humshift/main/docs/media/humshift.mp3) plays the same mix in two spaces. At 12 seconds, Hangar gives way to Cathedral. Listen for the longer reflections in the second half.
 
-## First listen
+![Humshift running in English with four sources in Workshop, slow movement and three saved mixes](docs/media/workshop-en.png)
 
-1. Save **Humshift.exe** in a writable folder and run it. No installer, account or network connection is required. The executable is unsigned.
-2. Select English in the top menu. Russian is the default. Simplified Chinese, Hindi and Spanish are also available.
-3. Put on headphones, start at low volume and press **Play**. Try four sources and the Workshop room. For slower motion, turn **Movement** down to 10%.
+## Your first minute
 
-| Control | What you hear |
+1. Save **[Humshift.exe](https://github.com/xewelus/Humshift/releases/latest/download/Humshift.exe)** in a folder you can write to and open it. No installation, account or internet connection required. The executable is unsigned. [Release notes and checksums](https://github.com/xewelus/Humshift/releases/latest)
+2. Choose **English** in the top menu. The app starts in Russian and also supports Simplified Chinese, Hindi and Spanish.
+3. Put on stereo headphones, start at low volume and press **Play**. Try **Workshop**, **4 sources** and **10% movement** for a gentle drift.
+
+## Find your mix
+
+| If you want… | Try this |
 | --- | --- |
-| Movement | 0% keeps sources in place. The default 25% gives a slow orbit. |
-| Change rate | How often one machine leaves and another arrives. **Change** requests the next swap. |
-| Sound floor | Lifts quiet passages without adding a separate noise track. Set to 0% to disable. |
-| Low hum and Buzz | Balance low engines against dryers, vacuums and airflow. |
-| Around you · 5D | Simulated movement using stereo delay, filtering and room reflections. |
+| A deeper background | Raise **Low hum** and ease back **Buzz**. For more hair dryers and vacuums in the mix, bring **Buzz** back up. |
+| A steady position with fresh sounds | Set **Movement** to 0%. **Change rate** still controls how often a machine is replaced. Press **Change** to swap one now. |
+| Fewer quiet dips | Start with **Sound floor** at 65%. It lifts quiet passages without adding a noise track. |
+| A wider space | Turn on **Around you · 5D** for simulated movement with stereo delays, filtering and reflections. Adjust **Stereo width** to taste. |
 
-## Cathedral in the local 0.8 build
+**Save a moment.** Press **♥ Save mix** to keep the machines, tuning, positions and room. Select a favorite and press **Listen**, or let Humshift bring it back every few minutes. One source returns every eight seconds. **Mix duration** starts when the whole mix is in place. Set **Between visits** to zero for manual recall only.
 
-Select **Cathedral** for long, diffuse stereo reflections. Try low movement to hear the space around each motor. The published 0.7.0 build only knows the first four rooms. Use the newer build to open favorites saved with Cathedral.
+**Keep working.** Minimize to the Windows tray. Left-click the turbine to pause or resume. Right-click to restore the window or exit. Closing the window exits.
 
-## Keep a mix
+**Keep your settings.** Close the app before upgrading. Replace only the executable and keep `Humshift.ini` and `Humshift.likes.xml` beside it. Version 0.7.0 has four rooms and cannot load a library containing Cathedral mixes. Cathedral and the larger pause badge are available in the source build.
 
-Press **♥ Save mix** to remember the active machines, tuning, positions and room. Select a favorite and press **Listen**, or let Humshift revisit favorites automatically. Each transition replaces one source every eight seconds. The duration starts once the mix is assembled. Set the interval to zero to disable automatic visits.
-
-Minimize to the Windows notification area. Left-click the icon to pause or resume. In local build 0.11, white pause bars appear in a dark badge over the turbine when audio is idle or paused. Right-click to restore the window or exit. Closing the window exits.
-
-Settings and favorites stay beside the executable in `Humshift.ini` and `Humshift.likes.xml`. Keep both files when upgrading. Close the old version before opening another copy.
-
-## Build and verify
+<details>
+<summary><strong>Build and verify on Windows</strong></summary>
 
 Use Windows PowerShell or PowerShell 7 on 64-bit Windows with the .NET Framework 4.x compiler. Run from the repository root.
 
@@ -45,3 +47,7 @@ C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe /nologo /codepage:65001 
 The offline checks use disposable folders under `C:/tmp/1d`. Pass a new WAV path to Check.exe to render a one-minute example without opening an audio device.
 
 [Design and verification history](specs/prototype.md) · [Movement](specs/motion.md) · [Tray controls](specs/tray.md) · [Cathedral](specs/reverb.md)
+
+</details>
+
+[Report a bug or suggest a sound](https://github.com/xewelus/Humshift/issues)
