@@ -258,35 +258,44 @@
     );
   }
   function renderSources() {
-    const placed = [];
-    $("sources").replaceChildren(
-      ...(voices.length ? voices : preview).map((voice, i) => {
-        const el = document.createElement("div");
-        el.className = "source";
-        const angle = Number(voice.angle) || 0,
-          radius = 30 + (i % 3) * 5,
-          x = 50 + Math.sin(angle) * radius,
-          y = 50 - Math.cos(angle) * radius;
-        el.style.left = x + "%";
-        el.style.top = y + "%";
-        const dot = document.createElement("div");
-        dot.className = "source-dot";
-        const label = document.createElement("span");
-        label.className = "source-label";
-        label.textContent = t("names")[voice.kind] || "";
-        const right = x > 50;
-        if (right) {
-          label.style.left = "auto";
-          label.style.right = "14px";
+    const radar = $("radar"), wrapper = radar.parentElement, sources = $("sources");
+    const entries = (voices.length ? voices : preview).map((voice, i) => {
+      const el = document.createElement("div"), dot = document.createElement("div"), label = document.createElement("span");
+      const angle = Number(voice.angle) || 0, radius = 30 + (i % 3) * 5;
+      el.className = "source";
+      el.style.left = 50 + Math.sin(angle) * radius + "%";
+      el.style.top = 50 - Math.cos(angle) * radius + "%";
+      dot.className = "source-dot";
+      label.className = "source-label";
+      label.textContent = t("names")[voice.kind] || "";
+      el.append(dot, label);
+      return { el, dot, label };
+    });
+    sources.replaceChildren(...entries.map((entry) => entry.el));
+    const bounds = wrapper.getBoundingClientRect();
+    const obstacles = entries.map(({ dot }) => dot.getBoundingClientRect());
+    obstacles.push(radar.querySelector(".listener").getBoundingClientRect());
+    const overlap = (a, b) => Math.max(0, Math.min(a.right, b.right + 3) - Math.max(a.left, b.left - 3)) *
+      Math.max(0, Math.min(a.bottom, b.bottom + 3) - Math.max(a.top, b.top - 3));
+    for (const { el, dot, label } of entries) {
+      const point = dot.getBoundingClientRect(), size = label.getBoundingClientRect();
+      let best, bestScore = Infinity;
+      for (const side of [point.left < bounds.left + bounds.width / 2 ? 1 : -1, point.left < bounds.left + bounds.width / 2 ? -1 : 1]) {
+        for (let step = 0; step < 24; step++) {
+          const dy = step === 0 ? 0 : Math.ceil(step / 2) * 16 * (step % 2 ? 1 : -1);
+          const left = Math.max(bounds.left + 2, Math.min(bounds.right - size.width - 2, side === 1 ? point.right + 6 : point.left - size.width - 6));
+          const top = Math.max(bounds.top + 2, Math.min(bounds.bottom - size.height - 2, point.top - 4 + dy));
+          const rect = { left, top, right: left + size.width, bottom: top + size.height };
+          const score = obstacles.reduce((sum, obstacle) => sum + overlap(rect, obstacle), 0) * 1000 + Math.abs(dy) + (side === 1 ? 0 : 1);
+          if (score < bestScore) { best = rect; bestScore = score; }
         }
-        let offset = -4;
-        while (placed.some((p) => p.right === right && Math.abs(p.y - (y + offset / 3)) < 5)) offset += 15;
-        label.style.top = offset + "px";
-        placed.push({ right, y: y + offset / 3 });
-        el.append(dot, label);
-        return el;
-      }),
-    );
+      }
+      const origin = el.getBoundingClientRect();
+      label.style.left = best.left - origin.left + "px";
+      label.style.right = "auto";
+      label.style.top = best.top - origin.top + "px";
+      obstacles.push(best);
+    }
   }
   function renderFavorites() {
     $("saved-count").textContent = favorites.length;
