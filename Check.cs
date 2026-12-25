@@ -4,10 +4,12 @@ using System.Text;
 using System.Linq;
 partial class Engine {
     public void AdvanceTest(double dt){time+=dt;Update(dt);}
+    public void HallTest(double l,double r,out double a,out double b){Hall(l,r,out a,out b);}
 }
 class Check {
     static void Require(bool ok){if(!ok)throw new Exception("Check failed");}
     [STAThread] static void Main(string[] args){
+        if(args.Length==2&&args[0]=="--compare"){Compare(args[1]);return;}
         using(var form=new App(true)){
             var trayFolder=Directory.CreateDirectory("C:/tmp/1d/humshift07").FullName;
             form.CheckTray(trayFolder);
@@ -30,7 +32,12 @@ class Check {
                 if(i>0)Require(Engine.Names.Concat(Engine.Fans).All(x=>form.T(x)!=x));
             }
             form.Restore("9,777,80,49,94,6,100");Require(form.sliders[0].Value==18);
+            form.Restore("4,18,80,49,94,6,100");Require(form.spaces.SelectedIndex==4);
+            string[] cathedral={"Собор","Cathedral","大教堂","कैथेड्रल","Catedral"};
+            for(int i=0;i<5;i++){form.language.SelectedIndex=i;Require((string)form.spaces.Items[4]==cathedral[i]&&form.spaces.SelectedIndex==4);}
+            for(int i=0;i<5;i++){form.spaces.SelectedIndex=i;Require(form.Snapshot().StartsWith(i+","));}
         }
+        Cathedral();
         var trayCleanup=new App(true);trayCleanup.Dispose();trayCleanup.Dispose();Require(trayCleanup.TrayDisposed);
         Levels();
         Motion();
@@ -86,6 +93,49 @@ class Check {
         }
         Require(block.Any(x=>x!=0));
         Console.WriteLine("Form, settings, silence, resume and rapid replacement checks passed");
+    }
+    static void Cathedral(){
+        var source=new Engine(9){Playing=true,Room=4};source.Render(new short[882]);
+        var scene=source.Current;Require(scene.Room==4&&scene.Valid());
+        string folder=Directory.CreateDirectory("C:/tmp/1d/humshift08").FullName;
+        string file=Path.Combine(folder,"mixed-"+Guid.NewGuid()+".xml");
+        var old=new Engine(10){Playing=true,Room=1};old.Render(new short[882]);
+        Storage.Save(file,new[]{old.Current,scene});var library=Storage.Load(file);
+        Require(library.Length==2&&library[0].Room==1&&library[1].Room==4);
+        var visit=new Engine(11){Playing=true,Minutes=0,Room=0};visit.Render(new short[882]);visit.Library=library;visit.Request=library[1];
+        bool held=false;for(int i=0;i<1000;i++){visit.AdvanceTest(.1);if(visit.Visit=="Любимое")held=true;}
+        Require(held&&visit.Visit==""&&visit.Room==0);
+        using(var app=new App(true,folder)){app.spaces.SelectedIndex=4;app.language.SelectedIndex=1;}
+        using(var app=new App(true,folder))Require(app.spaces.SelectedIndex==4&&app.language.SelectedIndex==1);
+        var impulse=new Engine(1);double[] energy=new double[8],hangar=new double[8],dl=new double[8192],dr=new double[8192];
+        for(int i=0;i<8*Engine.Hz;i++){
+            double l,r;impulse.HallTest(i==0?1:0,0,out l,out r);energy[i/Engine.Hz]+=l*l+r*r;
+            int p=i&8191;double el=dr[(p-4481)&8191],er=dl[(p-5501)&8191];
+            dl[p]=(i==0?1:0)+.53*el;dr[p]=.53*er;hangar[i/Engine.Hz]+=.36*.36*(el*el+er*er);
+        }
+        for(int i=0;i<8;i++)Console.WriteLine("Impulse second {0}: cathedral={1:E4} hangar={2:E4}",i,energy[i],hangar[i]);
+        double db=10*Math.Log10(energy[5]/energy[0]);
+        Require(db< -45&&db> -80&&energy[7]<energy[5]&&energy[4]/energy[0]>hangar[4]/hangar[0]);
+        var mix=new Engine(185){Playing=true,Room=1,Floor=0,Rate=0};short[] block=new short[882];
+        for(int i=0;i<1200;i++)mix.Render(block);
+        for(int sec=0;sec<8;sec++){
+            if(sec==2)mix.Room=4;if(sec==5)mix.Room=1;
+            double sum=0;int peak=0;
+            for(int i=0;i<100;i++){mix.Render(block);foreach(int x in block){sum+=(double)x*x;peak=Math.Max(peak,Math.Abs(x));}}
+            Console.WriteLine("Transition second {0}: RMS={1:F1} peak={2}",sec,Math.Sqrt(sum/88200),peak);Require(peak<29000&&sum>0);
+        }
+        Console.WriteLine("Cathedral settings, translations, mixed favorites and visit passed; impulse 5s={0:F1} dB",db);
+    }
+    static void Compare(string path){
+        var e=new Engine(185){Playing=true,Room=1,Rate=0,Movement=0,Floor=0};short[] block=new short[882];
+        for(int i=0;i<1200;i++)e.Render(block);
+        using(var w=new BinaryWriter(new FileStream(path,FileMode.CreateNew))){
+            int bytes=24*Engine.Hz*4;w.Write(Encoding.ASCII.GetBytes("RIFF"));w.Write(bytes+36);w.Write(Encoding.ASCII.GetBytes("WAVEfmt "));w.Write(16);w.Write((short)1);w.Write((short)2);w.Write(Engine.Hz);w.Write(Engine.Hz*4);w.Write((short)4);w.Write((short)16);w.Write(Encoding.ASCII.GetBytes("data"));w.Write(bytes);
+            for(int i=0;i<2400;i++){
+                if(i==1200)e.Room=4;e.Render(block);
+                for(int j=0;j<block.Length;j++){double t=(i*441+j/2)/(double)Engine.Hz;double fade=Math.Min(1,Math.Min(t,24-t));w.Write((short)(block[j]*fade));}
+            }
+        }
     }
     static double Quiet(Engine mix){
         short[] frame=new short[882];

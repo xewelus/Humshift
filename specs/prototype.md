@@ -94,6 +94,6 @@ The owner requested five widely spoken languages including Russian, a shorter ch
 
 2026-12-25. [Language table and button rendering](../Languages.cs) live in the application. Check.exe passed five language selections, translated sound names, room retention, Spanish disk reload, legacy settings and offline engine checks. The hidden form initially rendered without child controls. Individual control renders verified active mint and inactive slate Listen buttons, Russian, Chinese and Hindi labels. Native combo text was absent in offline images. Live desktop rendering and physical playback were not tested.
 
-## Current release 0.7.0
+## Published release 0.7.0 and [local Cathedral change](reverb.md)
 
 [Movement speed](motion.md) and [tray controls](tray.md) extend the previous builds. The release includes the executable and a SHA-256 checksum. Local settings, favorites, generated audio and test outputs are excluded.

@@ -20,11 +20,15 @@
 | Low hum and Buzz | Balance low engines against dryers, vacuums and airflow. |
 | Around you · 5D | Simulated movement using stereo delay, filtering and room reflections. |
 
+## Cathedral in the local 0.8 build
+
+Select **Cathedral** for long, diffuse stereo reflections. Try low movement to hear the space around each motor. The published 0.7.0 build only knows the first four rooms. Use the newer build to open favorites saved with Cathedral.
+
 ## Keep a mix
 
 Press **♥ Save mix** to remember the active machines, tuning, positions and room. Select a favorite and press **Listen**, or let Humshift revisit favorites automatically. Each transition replaces one source every eight seconds. The duration starts once the mix is assembled. Set the interval to zero to disable automatic visits.
 
-Minimize to the Windows notification area. Left-click the turbine to pause or resume. Two bars indicate silence. Right-click to restore the window or exit. Closing the window exits.
+Minimize to the Windows notification area. Left-click the icon to pause or resume. In local build 0.11, white pause bars appear in a dark badge over the turbine when audio is idle or paused. Right-click to restore the window or exit. Closing the window exits.
 
 Settings and favorites stay beside the executable in `Humshift.ini` and `Humshift.likes.xml`. Keep both files when upgrading. Close the old version before opening another copy.
 
@@ -40,4 +44,4 @@ C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe /nologo /codepage:65001 
 
 The offline checks use disposable folders under `C:/tmp/1d`. Pass a new WAV path to Check.exe to render a one-minute example without opening an audio device.
 
-[Design and verification history](specs/prototype.md) · [Movement](specs/motion.md) · [Tray controls](specs/tray.md)
+[Design and verification history](specs/prototype.md) · [Movement](specs/motion.md) · [Tray controls](specs/tray.md) · [Cathedral](specs/reverb.md)

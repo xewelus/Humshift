@@ -14,4 +14,6 @@ The application caches 16 and 32 pixel icons. Two white bars on a dark circle co
 
 ## Verification
 
+[Pause overlay design and local build verification](pause.md).
+
 [Offline checks](../Check.cs) cover simulated minimize and restore, left versus right click, translation in five languages, error state and disposal. Both icon sizes were inspected. Native shell interaction, notifications and physical playback remain manual checks.

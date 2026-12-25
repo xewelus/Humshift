@@ -22,12 +22,18 @@ partial class App {
                 g.Clear(Color.Transparent);
                 g.DrawIcon(source,new Rectangle(0,0,size,size));
                 if(paused){
+                    int scale=size/16;
                     g.SmoothingMode=SmoothingMode.AntiAlias;
-                    float d=size*.48f,x=size-d,y=size-d;
-                    using(var dark=new SolidBrush(Color.FromArgb(245,10,20,28)))g.FillEllipse(dark,x,y,d,d);
+                    using(var dark=new SolidBrush(Color.FromArgb(10,25,42))){
+                        g.FillEllipse(dark,5.25f*scale,5.25f*scale,10.25f*scale,10.25f*scale);
+                    }
+                    using(var mint=new Pen(Color.FromArgb(125,230,200),scale)){
+                        g.DrawEllipse(mint,5.25f*scale,5.25f*scale,10.25f*scale,10.25f*scale);
+                    }
+                    g.SmoothingMode=SmoothingMode.None;
                     using(var white=new SolidBrush(Color.White)){
-                        g.FillRectangle(white,x+d*.27f,y+d*.23f,Math.Max(1f,d*.14f),d*.54f);
-                        g.FillRectangle(white,x+d*.59f,y+d*.23f,Math.Max(1f,d*.14f),d*.54f);
+                        g.FillRectangle(white,8*scale,8*scale,2*scale,5*scale);
+                        g.FillRectangle(white,11*scale,8*scale,2*scale,5*scale);
                     }
                 }
             }
@@ -86,8 +92,21 @@ partial class App {
         if(!testing)throw new InvalidOperationException();
         if(tray!=null||playingIcon==null||pausedIcon==null)throw new Exception("Tray test setup");
         for(int size=16;size<=32;size*=2){
-            using(var bitmap=(size==16?playing16:playing32).ToBitmap())bitmap.Save(System.IO.Path.Combine(folder,"playing-"+size+".png"));
-            using(var bitmap=(size==16?paused16:paused32).ToBitmap())bitmap.Save(System.IO.Path.Combine(folder,"paused-"+size+".png"));
+            using(var playing=(size==16?playing16:playing32).ToBitmap()){
+            playing.Save(System.IO.Path.Combine(folder,"playing-"+size+".png"));
+            using(var bitmap=(size==16?paused16:paused32).ToBitmap()){
+                int scale=size/16;
+                for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+                    Color pixel=bitmap.GetPixel(x,y);
+                    int px=x/scale,py=y/scale;
+                    bool bar=py>=8&&py<13&&((px>=8&&px<10)||(px>=11&&px<13));
+                    if(bar&&pixel.ToArgb()!=Color.White.ToArgb())throw new Exception("Pause bar pixels");
+                    if((px<4||py<4)&&pixel.ToArgb()!=playing.GetPixel(x,y).ToArgb())throw new Exception("Pause background pixels");
+                }
+                if(bitmap.GetPixel(10*scale,10*scale).ToArgb()!=Color.FromArgb(10,25,42).ToArgb())throw new Exception("Pause badge color");
+                bitmap.Save(System.IO.Path.Combine(folder,"paused-"+size+".png"));
+            }
+            }
         }
         TrayClick(MouseButtons.Right);if(e.Playing)throw new Exception("Right click changed transport");
         TrayClick(MouseButtons.Left);if(!e.Playing||!change.Enabled)throw new Exception("Left click did not play");

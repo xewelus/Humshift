@@ -37,6 +37,7 @@ partial class App {
 Ангар|Hangar|机库|हैंगर|Hangar
 Открытое пространство|Outdoors|户外|खुली जगह|Al aire libre
 Кокон|Cocoon|环抱空间|कोकून|Envolvente
+Собор|Cathedral|大教堂|कैथेड्रल|Catedral
 Надень наушники и начни с тихой громкости|Use headphones and start at low volume|请戴上耳机，从低音量开始|हेडफ़ोन लगाएँ और धीमी आवाज़ से शुरू करें|Usa auriculares y empieza con el volumen bajo
 Включить|Play|播放|चलाएँ|Iniciar
 Продолжить|Resume|继续|जारी रखें|Continuar
@@ -98,8 +99,8 @@ partial class App {
     void Translate(){
         foreach(Control c in Controls)if(c.Tag is string)c.Text=T((string)c.Tag);
         int room=spaces.SelectedIndex,sel=list.SelectedIndex;
-        string[] rooms={"Мастерская","Ангар","Открытое пространство","Кокон"};
-        for(int i=0;i<4;i++)spaces.Items[i]=T(rooms[i]);
+        string[] rooms={"Мастерская","Ангар","Открытое пространство","Кокон","Собор"};
+        for(int i=0;i<rooms.Length;i++)spaces.Items[i]=T(rooms[i]);
         spaces.SelectedIndex=room;
         orbit.Text=T("Вокруг головы · 5D");
         change.Text=">>   "+T("Сменить");

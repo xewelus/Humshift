@@ -17,7 +17,7 @@ public class Scene {
     }
     public bool Valid(){
         return Sounds!=null&&Sounds.Length>=2&&Sounds.Length<=6&&Sounds.All(s=>s!=null&&s.Kind>=0&&s.Kind<12&&s.Fan>=-1&&s.Fan<6&&s.Hz>10&&s.Hz<500&&!Double.IsNaN(Math.Sin(s.Angle)))
-            &&Room>=0&&Room<4&&new[]{Bass,Air,Width}.All(x=>x>=0&&x<=100);
+            &&Room>=0&&Room<5&&new[]{Bass,Air,Width}.All(x=>x>=0&&x<=100);
     }
 }
 static class Storage {

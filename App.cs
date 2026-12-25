@@ -100,7 +100,7 @@ partial class App:Form {
         movement.Value=e.Movement;
         info=Caption("Надень наушники и начни с тихой громкости",31,76,490,49,10);
         spaces.SetBounds(32,126,486,34);spaces.DropDownStyle=ComboBoxStyle.DropDownList;
-        spaces.Items.AddRange(new object[]{"Мастерская","Ангар","Открытое пространство","Кокон"});
+        spaces.Items.AddRange(new object[]{"Мастерская","Ангар","Открытое пространство","Кокон","Собор"});
         spaces.SelectedIndex=0;spaces.SelectedIndexChanged+=delegate{e.Room=spaces.SelectedIndex;};Controls.Add(spaces);
         string[] labels={"Громкость","Низкий гул","Жужжание","Ширина","Источники","Скорость смены"};
         int[] defaults={e.Volume,e.Bass,e.AirLevel,e.Width,e.Count,e.Rate};
@@ -170,7 +170,7 @@ partial class App:Form {
         }
         for(int i=0;i<7;i++){
             int v;if(!int.TryParse(a[i],out v))continue;
-            if(i==0){if(v>=0&&v<4)spaces.SelectedIndex=v;}
+            if(i==0){if(v>=0&&v<5)spaces.SelectedIndex=v;}
             else if(v>=sliders[i-1].Minimum&&v<=sliders[i-1].Maximum)sliders[i-1].Value=v;
         }
     }

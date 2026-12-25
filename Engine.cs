@@ -22,8 +22,11 @@ partial class Engine {
     public readonly List<Voice> Voices=new List<Voice>();
     readonly Random rng;
     readonly Queue<int> recent=new Queue<int>();
-    double time,next,master,wet,spread,delayMix,allowed;
+    double time,next,master,wet,spread,delayMix,allowed,cathedralMix;
     readonly double[] left=new double[8192],right=new double[8192];
+    readonly double[][] hall={new double[1493],new double[1601],new double[1747],new double[1867]};
+    readonly int[] hallPos=new int[4];
+    readonly double[] hallFilter=new double[4],hallRead=new double[4];
     int cursor,turn;
     public Engine(int seed){rng=new Random(seed);}
     public class Voice {
@@ -113,7 +116,8 @@ partial class Engine {
         bool moving=destination==null?Orbit:destination.Orbit;
         int width=destination==null?Width:destination.Width;
         double smooth=1-Math.Exp(-dt*3);
-        wet+=((room==0?.21:room==1?.36:room==2?.025:.29)-wet)*smooth;
+        wet+=((room==0?.21:room==1?.36:room==2?.025:room==3?.29:0)-wet)*smooth;
+        cathedralMix+=((room==4?1:0)-cathedralMix)*smooth;
         delayMix+=((room==1?1:room==3?.48:0)-delayMix)*smooth;
         spread+=((room==3?.44:1)*width*.01-spread)*smooth;
         foreach(var v in Voices){
@@ -135,6 +139,21 @@ partial class Engine {
             double band=(v.kind%2==0?bass:air)*.01;
             v.level+=(band*env/(1+2.7*v.depth*v.depth)/Math.Sqrt(Math.Max(1,total))-v.level)*smooth;
         }
+    }
+    void Hall(double l,double r,out double outL,out double outR){
+        for(int i=0;i<4;i++){
+            double x=hall[i][hallPos[i]];
+            hallFilter[i]+=.22*(x-hallFilter[i]);
+            hallRead[i]=hallFilter[i];
+        }
+        double a=hallRead[0],b=hallRead[1],c=hallRead[2],d=hallRead[3];
+        outL=(a+b-c-d)*.5;outR=(a-b+c-d)*.5;
+        // Orthogonal feedback preserves energy before damping and per-line decay.
+        hall[0][hallPos[0]]=.18*l+.5*(a+b+c+d)*.9543;
+        hall[1][hallPos[1]]=.18*r+.5*(a-b+c-d)*.9511;
+        hall[2][hallPos[2]]=.18*l+.5*(a+b-c-d)*.9467;
+        hall[3][hallPos[3]]=.18*r+.5*(a-b-c+d)*.9431;
+        for(int i=0;i<4;i++)if(++hallPos[i]==hall[i].Length)hallPos[i]=0;
     }
     public void Render(short[] data){
         if(!Playing&&master<.00001){Array.Clear(data,0,data.Length);return;}
@@ -158,6 +177,9 @@ partial class Engine {
             left[cursor]=l+.53*el;right[cursor]=r+.53*er;cursor=(cursor+1)&8191;
             master+=((Playing?Volume*.01:0)-master)*.00042;
             l+=wet*el;r+=wet*er;
+            double hallL,hallR;Hall(l,r,out hallL,out hallR);
+            l=l*(1-.18*cathedralMix)+cathedralMix*hallL;
+            r=r*(1-.18*cathedralMix)+cathedralMix*hallR;
             // Track both ears together before volume, so turning down stays effective.
             power+=(.5*(l*l+r*r)-power)*.000125;
             if(j%256==0){
