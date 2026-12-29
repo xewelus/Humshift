@@ -60,6 +60,9 @@ partial class Engine {
             Sounds=active.ConvertAll(v=>new Scene.Sound{Kind=v.kind,Fan=v.fan,Hz=v.baseHz,Angle=(v.azimuth+v.angle)%(2*Math.PI)}).ToArray()};
     }
     double publish;
+    void CancelVisit(){
+        destination=original=null;Request=null;Visit="";idle=0;position=0;restoring=false;
+    }
     void Publish(){
         if(time<publish)return;
         publish=time+.15;
@@ -68,11 +71,12 @@ partial class Engine {
     void StepScene(){
         int slot=position++;
         var old=Voices.Find(v=>v.Active&&v.slot==slot);
-        if(old!=null)old.end=time+7;
+        if(old!=null)Retire(old,6+rng.NextDouble());
         if(slot<destination.Sounds.Length){
             var s=destination.Sounds[slot];
-            Voices.Add(new Voice{slot=slot,kind=s.Kind,fan=s.Fan,baseHz=s.Hz,azimuth=s.Angle,
-                born=time,fade=5,state=(uint)rng.Next(1,int.MaxValue)});
+            var voice=new Voice{slot=slot,kind=s.Kind,fan=s.Fan,baseHz=s.Hz,azimuth=s.Angle,
+                born=time,fade=5+rng.NextDouble()*2,state=(uint)rng.Next(1,int.MaxValue)};
+            PrepareVoice(voice,false);Voices.Add(voice);
         }
         allowed=time+8;
     }
@@ -90,10 +94,6 @@ partial class Engine {
             original=Capture();destination=selected;
             position=0;restoring=false;idle=0;
             Visit="Собираю любимое";Current=null;
-        }
-        if(Refresh&&!restoring){
-            Refresh=false;restoring=true;position=0;destination=original;
-            Visit="Возвращаю фон";
         }
         if(time<allowed)return true;
         if(position<Math.Max(original.Sounds.Length,destination.Sounds.Length)||Voices.Exists(v=>v.Active&&v.slot>=destination.Sounds.Length)){

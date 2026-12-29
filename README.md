@@ -30,15 +30,15 @@ The browser generates the stereo mix on your device. Settings and saved mixes st
 | If you want… | Try this |
 | --- | --- |
 | A deeper background | Raise **Low hum** and ease back **Buzz**. For more hair dryers and vacuums in the mix, bring **Buzz** back up. |
-| A steady position with fresh sounds | Set **Movement** to 0%. **Change rate** still controls how often a machine is replaced. Press **Change** to swap one now. |
+| Less movement between changes | Set **Movement** to 0% to stop the drift. Machines still approach and recede one at a time. **Change rate** sets how often this happens. Press **Change** for a fresh mix right away. |
 | Fewer quiet dips | Start with **Sound floor** at 65%. It lifts quiet passages without adding a noise track. |
 | A wider space | Turn on **Around you · 5D** for simulated movement with stereo delays, filtering and reflections. Adjust **Stereo width** to taste. |
 
-**Save a moment.** Press **♥ Save mix** to keep the machines, tuning, positions and room. Select a favorite and press **Listen**, or let Humshift bring it back every few minutes. One source returns every eight seconds. **Mix duration** starts when the whole mix is in place. Set **Between visits** to zero for manual recall only.
+**Save a moment.** Press **♥ Save mix** to keep the machines, tuning, positions and room. Select a favorite and press **Listen**, or let Humshift bring it back every few minutes. The machines return one at a time. **Mix duration** starts when the whole mix is in place. Set **Between visits** to zero for manual recall only.
 
 **Keep working.** Minimize to the Windows tray. Left-click the turbine to pause or resume. Right-click to restore the window or exit. Closing the window exits.
 
-**Keep your settings.** Close the app before upgrading. Replace only the executable and keep `Humshift.ini` and `Humshift.likes.xml` beside it. Version 0.7.0 has four rooms and cannot load a library containing Cathedral mixes. Cathedral and the larger pause badge are available in the source build.
+**Keep your settings.** Close the app before upgrading. Replace only the executable and keep `Humshift.ini` and `Humshift.likes.xml` beside it. If you save a Cathedral mix, use version 0.12.0 or later to open the library. Version 0.7.0 supports only the original four rooms.
 
 <details>
 <summary><strong>Build and verify on Windows</strong></summary>

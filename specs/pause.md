@@ -1,8 +1,8 @@
 # High-visibility pause overlay
 
-## Current local build 0.11
+## Windows 0.12.0
 
-Use the selected variant A: retain the playing turbine, add a 10–11 pixel dark navy circular badge at bottom right with a mint outline one pixel wide at 16 pixels and two clear white pause bars. Scale to 32 pixels. Check the cached bars, badge and unchanged area offline; visual review and live shell behavior remain separate. Do not publish.
+The pause indicator retains the playing turbine. A 10–11 pixel dark navy circular badge at bottom right carries two white pause bars and a one-pixel mint outline at 16 pixels. The design scales to 32 pixels. The release includes the overlay from local build 0.11.
 
 Check-11.exe passed offline, including white bar pixels, badge center, unchanged upper and left areas, tray controls and Cathedral regressions. The coordinator compared three designs on light and dark backgrounds and reviewed the final 16 and 32 pixel renders. Live shell display remains untested.
 

@@ -1,4 +1,4 @@
-# Cathedral — local build 0.8
+# Cathedral in Humshift for Windows
 
 ## At a glance
 

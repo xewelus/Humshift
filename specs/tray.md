@@ -6,11 +6,11 @@
 - Left-click controls playback. Right-click opens the localized menu.
 - The pause overlay appears while idle or paused.
 
-## Current behavior in 0.7.0
+## Windows 0.12.0
 
 The [main window](../App.cs) and [notification area](../Tray.cs) share one playback handler. Restoring the window preserves playback state. Closing the window or choosing Exit releases the icon and saves settings. Hidden audio device failures request a Windows notification.
 
-The application caches 16 and 32 pixel icons. Two white bars on a dark circle cover the lower right of the original turbine when idle or paused. The application releases native handles after cloning each icon and disposes cached resources during shutdown.
+The application caches 16 and 32 pixel icons. Two white bars on a larger dark circle with a mint outline cover the lower right of the original turbine when idle or paused. The application releases native handles after cloning each icon and disposes cached resources during shutdown.
 
 ## Verification
 

@@ -5,6 +5,7 @@ using System.Linq;
 partial class Engine {
     public void AdvanceTest(double dt){time+=dt;Update(dt);}
     public void HallTest(double l,double r,out double a,out double b){Hall(l,r,out a,out b);}
+    public double BassTest {get{return mixBass;}}
 }
 class Check {
     static void Require(bool ok){if(!ok)throw new Exception("Check failed");}
@@ -41,6 +42,7 @@ class Check {
         var trayCleanup=new App(true);trayCleanup.Dispose();trayCleanup.Dispose();Require(trayCleanup.TrayDisposed);
         Levels();
         Motion();
+        Transitions();
         Visits();
         var e=new Engine(185){Rate=100,Movement=100};
         short[] block=new short[882];
@@ -63,10 +65,16 @@ class Check {
                 if(i==5950)e.Playing=false;
                 e.Render(block);
                 int lost=old.Count(v=>!v.Active);
-                if(i==600)Require(lost==1);
+                if(lost==1){
+                    var remaining=old.Where(v=>v.Active).ToArray();
+                    var arrival=e.Voices.First(v=>v.Active&&!old.Contains(v));
+                    if(remaining.All(v=>v.pan>.01))Require(arrival.pan<0);
+                    if(remaining.All(v=>v.pan<-.01))Require(arrival.pan>0);
+                }
+                if(i==600)Require(lost==4);
                 if(i==0)Require(e.Voices.Any(v=>v.fan>=0&&v.fan%2==0)&&e.Voices.Any(v=>v.fan>=0&&v.fan%2==1));
-                Require(lost<=1);
-                if(lost>0){Require(i-last>=799);last=i;}
+                Require(lost<=1||i==600&&lost==4);
+                if(lost>0){if(i!=600)Require(i-last>=799);last=i;}
                 foreach(var v in e.Voices){
                     if(v.fan>=0)profiles.Add(v.fan);
                     clockwise|=v.angle>2;counter|=v.angle< -2;
@@ -81,14 +89,14 @@ class Check {
                     w.Write(block[j]);
                 }
             }
-            Console.WriteLine("60s peak={0} meanStereoDelta={1} changes={2} tails={3} maxVoices={4}",peak,diff/(seconds*Engine.Hz),e.Changes,e.Tails,max);
+            Console.WriteLine("60s peak={0} meanStereoDelta={1} changes={2} maxVoices={3}",peak,diff/(seconds*Engine.Hz),e.Changes,max);
             Console.WriteLine("profiles={0}, orbit={1}, last={2}",profiles.Count,clockwise&&counter,last);
             Require(peak>1000&&peak<29000&&diff>100000&&e.Changes>=5&&profiles.Count>=3&&clockwise&&counter&&max<=12&&block.All(x=>x==0));
         }
         e.Playing=true;e.Count=6;
         for(int i=0;i<1500;i++){
             var old=e.Voices.Where(v=>v.Active).ToArray();
-            e.Refresh=true;e.Render(block);Require(e.Voices.Count<=12&&old.Count(v=>!v.Active)<=1);
+            e.Refresh=true;e.Render(block);Require(e.Voices.Count<=13&&old.Count(v=>!v.Active)<=6);
             if(i==1499)Require(e.Voices.Count(v=>v.Active)==6);
         }
         Require(block.Any(x=>x!=0));
@@ -180,6 +188,10 @@ class Check {
         e.Library=Storage.Load(Path.Combine(folder,"Humshift.likes.xml"));
         e.Render(new short[882]);
         var saved=e.Library[0];
+        var tones=new Engine(30){Count=2,Playing=true,Minutes=0};tones.Render(new short[882]);
+        var quiet=new Scene{Sounds=saved.Sounds,Bass=0,Air=0,Width=saved.Width,Room=saved.Room,Orbit=saved.Orbit};
+        double beforeTone=tones.BassTest;tones.Request=quiet;tones.AdvanceTest(.1);
+        Require(tones.Visit!=""&&tones.BassTest>beforeTone*.9&&tones.BassTest<beforeTone);
         Engine.Voice[] baseline=null;
         int held=0;
         for(int i=1;i<=1700;i++){
@@ -204,7 +216,8 @@ class Check {
         Require(baseline.All(b=>e.Voices.Any(v=>v.Active&&v.slot==b.slot&&v.kind==b.kind&&v.baseHz==b.baseHz&&v.fan==b.fan)));
         e.Minutes=0;e.Request=saved;
         for(int i=0;i<100;i++)e.AdvanceTest(.1);
-        Require(e.Visit!="");e.Refresh=true;
+        Require(e.Visit!="");var visiting=e.Voices.Where(v=>v.Active).ToArray();e.Refresh=true;e.AdvanceTest(.01);
+        Require(e.Visit==""&&visiting.All(v=>!v.Active)&&e.Voices.Count(v=>v.Active)==e.Count);
         for(int i=0;i<1500;i++)e.AdvanceTest(.1);
         Require(e.Visit=="");
         Console.WriteLine("Restart, automatic 2-6-2, manual, skip and disabled schedule passed. Hold ticks="+held+" "+folder);
@@ -250,5 +263,42 @@ class Check {
         for(int i=0;i<10;i++)b.AdvanceTest(.1);
         Require(Math.Abs(before-b.Voices[0].angle)<1e-9);
         Console.WriteLine("Movement freeze, quarter, full, continuity and rate independence passed");
+    }
+    static void Transitions(){
+        for(int count=2;count<=6;count++)for(int seed=1;seed<=20;seed++){
+            var distributed=new Engine(seed){Movement=0,Playing=true,Count=count};
+            distributed.Render(new short[256]);
+            Require(distributed.Voices.Any(v=>v.pan>.1)&&distributed.Voices.Any(v=>v.pan<-.1));
+            var previous=distributed.Voices.ToArray();distributed.Refresh=true;distributed.Render(new short[256]);
+            Require(previous.All(v=>!v.Active)&&distributed.Voices.Count(v=>v.Active)==count);
+            Require(distributed.Voices.Any(v=>v.Active&&v.pan>.1)&&distributed.Voices.Any(v=>v.Active&&v.pan<-.1));
+        }
+        var e=new Engine(123){Movement=0,Playing=true,Rate=0};
+        short[] frame=new short[882];e.Render(frame);
+        Require(e.Voices.Any(v=>v.pan>.1)&&e.Voices.Any(v=>v.pan<-.1));
+        var mono=new Engine(123){Movement=0,Playing=true,Width=0};mono.Render(frame);
+        Require(mono.Voices.All(v=>v.pan==0));
+        var old=e.Voices.Where(v=>v.Active).ToArray();double initial=old[0].depth;
+        e.Refresh=true;e.Render(frame);
+        Require(old.All(v=>!v.Active)&&e.Voices.Count(v=>v.Active)==4);
+        Require(e.Voices.Where(v=>v.Active).All(v=>v.level>.001&&old.All(o=>o.slot!=v.slot||o.kind!=v.kind)));
+        double start=old[0].depth;Require(Math.Abs(start-initial)<.02);
+        for(int i=0;i<20;i++)e.Render(frame);
+        Require(old[0].depth>start&&old[0].envelope<1&&e.Voices.Any(v=>v.Active&&v.depth<1.6));
+        e.Playing=false;for(int i=0;i<300;i++)e.Render(frame);
+        double frozen=old[0].depth;var identities=e.Voices.Where(v=>v.Active).ToArray();
+        for(int i=0;i<100;i++)e.Render(frame);
+        Require(old[0].depth==frozen&&identities.All(v=>v.Active&&e.Voices.Contains(v)));
+        e.Playing=true;e.Render(frame);Require(identities.All(v=>v.Active&&e.Voices.Contains(v)));
+        var automatic=new Engine(22){Movement=0,Playing=true,Rate=100,Count=6};automatic.AdvanceTest(0);
+        for(int i=0;i<300&&!automatic.Voices.Any(v=>!v.Active);i++)automatic.AdvanceTest(.1);
+        Require(automatic.Voices.Any(v=>!v.Active));
+        var retiring=automatic.Voices.First(v=>!v.Active);double departure=retiring.depth;
+        automatic.AdvanceTest(3);Require(retiring.depth>departure&&retiring.depth<1.6);
+        var active=automatic.Voices.Where(v=>v.Active).ToArray();automatic.Refresh=true;automatic.AdvanceTest(.01);
+        Require(active.All(v=>!v.Active)&&automatic.Voices.Count(v=>v.Active)==6&&automatic.Voices.Count<=13);
+        for(int i=0;i<5;i++)automatic.AdvanceTest(.1);
+        Require(automatic.Voices.Count==6);
+        Console.WriteLine("First-block stereo, mono, travel, full change and pause passed");
     }
 }
