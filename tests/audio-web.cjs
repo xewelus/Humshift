@@ -53,9 +53,51 @@ function render(e, seconds, rate) {
   return { energy, difference, peak };
 }
 function voices(e) {
-  return e.port.messages.at(-1).voices;
+  return e.port.messages.at(-1).voices.filter((v) => v.active !== false);
 }
 for (const rate of [44100, 48000]) {
+  const scene = engine(rate);
+  scene.update(0.01);
+  const first = scene.voices.filter((v) => v.end === Infinity);
+  assert.equal(first.length, 4);
+  for (let i = 0; i < first.length; i++) {
+    const gap = ((first[(i + 1) % first.length].azimuth - first[i].azimuth + 2 * Math.PI) % (2 * Math.PI));
+    assert(gap > 1);
+  }
+  scene.time = 5;
+  scene.next = Infinity;
+  scene.update(0.01);
+  scene.time = 10;
+  scene.allowed = 0;
+  scene.next = 0;
+  scene.update(0.01);
+  const departed = scene.voices.find((v) => v.departing);
+  const incoming = scene.voices.find((v) => v.slot === departed.slot && !v.departing);
+  assert(departed && incoming && departed.id !== incoming.id);
+  assert.notEqual(departed.kind, incoming.kind);
+  assert.equal(scene.voices.filter((v) => v.departing).length, 1);
+  const departureDistance = departed.distance, arrivalDistance = incoming.distance;
+  scene.time += 2;
+  scene.update(0.01);
+  assert(departed.distance > departureDistance && incoming.distance < arrivalDistance);
+  assert(departed.gain < departed.retireGain && incoming.gain > 0);
+  const ids = scene.voices.filter((v) => !v.departing).map((v) => v.id);
+  const kinds = scene.voices.filter((v) => !v.departing).map((v) => v.kind);
+  send(scene, { type: "change" });
+  scene.update(0.01);
+  assert(scene.voices.filter((v) => !v.departing).every((v) => !ids.includes(v.id)));
+  assert(scene.voices.filter((v) => !v.departing).every((v) => !kinds.includes(v.kind)));
+  const firstHidden = scene.voices.find((v) => v.hidden);
+  const expiry = firstHidden.end;
+  const resetIds = scene.voices.filter((v) => !v.departing).map((v) => v.id);
+  send(scene, { type: "change" });
+  scene.update(0.01);
+  assert(scene.voices.filter((v) => v.end === Infinity).length === 4);
+  assert.deepEqual(scene.voices.filter((v) => !v.departing).map((v) => v.id), resetIds);
+  assert.equal(firstHidden.end, expiry);
+  scene.time += 0.13;
+  scene.update(0.01);
+  assert(scene.voices.filter((v) => !v.departing).every((v) => !resetIds.includes(v.id)));
   const fresh = engine(rate);
   render(fresh, 0.05, rate);
   const initial = [
@@ -87,7 +129,7 @@ for (const rate of [44100, 48000]) {
   send(e, { type: "change" });
   render(e, 9, rate);
   const after = voices(e).map((v) => v.kind);
-  assert.equal(before.filter((v, i) => v !== after[i]).length, 1);
+  assert(before.some((v, i) => v !== after[i]));
   const saved = voices(e).map((v) => ({ ...v, angle: 0.5 + v.slot }));
   send(e, { type: "restore", voices: saved });
   render(e, 34, rate);

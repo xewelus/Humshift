@@ -15,7 +15,7 @@ The [stereo preview](https://raw.githubusercontent.com/xewelus/Humshift/main/doc
 
 ## Listen in your browser
 
-Open [Humshift Web](https://xewelus.github.io/Humshift/), put on headphones and press **Play** at low volume. Watch the dots move around you. Try switching from **Workshop** to **Cathedral** while the same motors run. Press **Change** to bring in one new sound.
+Open [Humshift Web](https://xewelus.github.io/Humshift/), put on headphones and press **Play** at low volume. Watch sources drift past and fade as they move out of range. Automatic transitions replace one source at a time. Press **Change** to refresh the entire mix immediately.
 
 The browser generates the stereo mix on your device. Settings and saved mixes stay in that browser. Use the Windows app for tray controls and scheduled visits to favorites.
 

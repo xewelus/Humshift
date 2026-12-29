@@ -10,7 +10,14 @@ The page owns responsive controls, browser-local settings and favorite mixes, la
 
 ## Contract
 
-Load audio.js as an AudioWorklet named humshift, stereo output. Send {type:'settings',settings} with numeric volume 24, bass 72, buzz 65, width 80, movement 15, rate 55, floor 65, count 4 (2–6), room 0 (0–4 in desktop order), orbit true. Other sliders span 0–100. Send {type:'change'} to swap one source or {type:'restore',voices} for a saved arrangement. Worklet posts {voices:[{kind,hz,angle,slot}]} at about 10 Hz. Kinds 0–11 follow Engine.Names, 12–17 Engine.Fans. Radians start at front, positive to right.
+Load `audio.js` as an AudioWorklet named `humshift` with stereo output. Send `{type:'settings',settings}` with numeric volume 24, bass 72, buzz 65, width 80, movement 15, rate 55, floor 65, count 4 (2–6), room 0 (0–4 in desktop order), orbit true. Other sliders span 0–100. Send `{type:'change'}` for a new scene or `{type:'restore',voices}` for a saved arrangement. The worklet posts `{voices:[{kind,hz,angle,slot,id,distance,active}]}` at about 10 Hz. Kinds 0–11 follow Engine.Names and 12–17 follow Engine.Fans. Angles are in radians from the front, positive to the right. Distance 1 marks the radar boundary. The favorites format still uses kind, hz, angle and slot for each active voice.
+
+## Source transitions
+
+- On a fresh start, create a complete scene with sources spaced around the listener. Change replaces the whole scene on demand. Apply a short audio fade to avoid clicks during a reset. Pause and resume preserve the scene.
+- During automatic playback, replace one slot per transition. The retiring source travels beyond the visible field and fades continuously. The incoming source starts beyond the field and enters gradually. Give each source its own speed and keep other sources running.
+- Use the same angle and normalized distance for the audio and radar. Keep a stable ID for each source throughout its life, including arrival and departure. Keep departing sources on the radar until they leave the field. Keep saved mixes compatible by persisting only active voices in the existing format.
+- Check distinct initial positions, full manual replacement, gradual automatic movement and gain, one-slot changes, bounded overlap, pause and saved mixes. At zero Movement, stationary sources stay fixed while fade and replacement still work.
 
 ## Acceptance
 
@@ -25,3 +32,5 @@ Serve `docs/` over HTTPS or localhost. Opening the HTML directly from disk does 
 Run `node tests/audio-web.cjs` from the repository root. The test drives the worklet at 44.1 and 48 kHz with synthetic output buffers. Both rates passed stereo, movement, room, transition, recall and mute checks during initial implementation.
 
 The initial muted Chromium check exercised the player at desktop and mobile widths, including pause and resume, room and volume persistence, switching languages and starting a saved mix after reload. Recall preserves the current volume. Physical phone playback, locked-screen behavior and listening comfort remain unverified.
+
+For Web 0.12.0, the worklet suite checks both sample rates. A separate Chromium run at 390 pixels verified separated starting positions, one automatic replacement with travel in both directions, a full manual replacement, saving a mix and pause/resume. A seeded 32-second stereo render checks the transition boundaries and sustained background level.

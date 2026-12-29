@@ -24,6 +24,7 @@ class Humshift extends AudioWorkletProcessor {
       orbit: true,
     };
     this.voices = [];
+    this.voiceId = 0;
     this.recent = [];
     this.time = 0;
     this.next = 0;
@@ -47,6 +48,7 @@ class Humshift extends AudioWorkletProcessor {
     this.hallFilter = [0, 0, 0, 0];
     this.publish = 0;
     this.refresh = false;
+    this.manualAllowed = 0;
     this.restoreQueue = null;
     const scale = 44100 / sampleRate,
       alpha = (x) => 1 - Math.pow(1 - x, scale);
@@ -105,7 +107,13 @@ class Humshift extends AudioWorkletProcessor {
         return;
       this.settings.count = list.length;
       if (this.time < 0.2) {
-        this.voices = list.map((v) => this.makeVoice(v.slot, v.kind, v.hz, v.angle, 2 + v.slot * 0.6));
+      for (const old of this.voices) {
+        this.retire(old, 0.12);
+        if (!old.hidden) old.hiddenAt = this.time;
+        old.hidden = true;
+        old.end = old.hiddenAt + 0.12;
+      }
+        this.voices.push(...list.map((v) => this.makeVoice(v.slot, v.kind, v.hz, v.angle, 2 + v.slot * 0.6)));
         this.restoreQueue = null;
         this.refresh = false;
         this.allowed = this.time + 8;
@@ -128,6 +136,7 @@ class Humshift extends AudioWorkletProcessor {
       base = fan < 0 ? kind : fan * 2 + 1;
     return {
       slot,
+      id: ++this.voiceId,
       kind: base,
       fan,
       baseHz: hz,
@@ -135,6 +144,14 @@ class Humshift extends AudioWorkletProcessor {
       angle: 0,
       born: this.time,
       fade,
+      distance: 1.15,
+      fromDistance: 1.15,
+      travel: 6 + Math.random() * 2,
+      departing: false,
+      retireAt: 0,
+      retireDistance: 0.55,
+      retireGain: 1,
+      gain: 0,
       end: Infinity,
       state: (Math.random() * 4294967295) >>> 0 || 1,
       phase: 0,
@@ -155,12 +172,14 @@ class Humshift extends AudioWorkletProcessor {
       history: new Float64Array(Math.ceil((sampleRate * 28) / 44100) + 3),
     };
   }
-  add(slot) {
+  add(slot, immediate = false, excluded = new Set()) {
     let choices = [];
     for (let i = slot % 2; i < 12; i += 2)
-      if (!this.voices.some((v) => v.kind === i) && !this.recent.includes(i)) choices.push(i);
+      if (!excluded.has(i) && !this.voices.some((v) => v.end === Infinity && v.kind === i) && !this.recent.includes(i))
+        choices.push(i);
     if (!choices.length)
-      for (let i = slot % 2; i < 12; i += 2) if (!this.voices.some((v) => v.kind === i)) choices.push(i);
+      for (let i = slot % 2; i < 12; i += 2)
+        if (!excluded.has(i) && !this.voices.some((v) => v.end === Infinity && v.kind === i)) choices.push(i);
     if (!choices.length) return;
     if (this.settings.count >= 4 && slot % 2) {
       const preferred = (slot >> 1) % 2,
@@ -173,17 +192,44 @@ class Humshift extends AudioWorkletProcessor {
     const fan = slot % 2 && !(this.time > 0 && k >= 5 && this.turn % 5 === 0) ? Math.floor(k / 2) : -1;
     const kind = fan < 0 ? k : 12 + fan,
       hz = (fan < 0 ? PITCH[k] : RPM[fan]) * (0.91 + 0.18 * Math.random());
-    this.voices.push(
-      this.makeVoice(slot, kind, hz, slot * 2.4 + Math.random(), this.time < 0.01 ? 2 + slot * 0.6 : 5),
+    const voice = this.makeVoice(
+      slot, kind, hz, (slot * TAU) / this.settings.count + (Math.random() - 0.5) * 0.2, immediate ? 0.12 : 5,
     );
+    if (immediate || this.time < 0.01) voice.distance = voice.fromDistance = 0.55;
+    this.voices.push(voice);
+  }
+  retire(v, duration = 7) {
+    if (v.end !== Infinity) return;
+    v.departing = true;
+    v.retireAt = this.time;
+    v.retireDistance = v.distance;
+    v.retireGain = v.gain;
+    v.travel = duration;
+    v.end = this.time + duration;
   }
   update(dt) {
     const s = this.settings,
       t = this.time;
     this.voices = this.voices.filter((v) => t < v.end);
+    if (this.refresh && t >= this.manualAllowed) {
+      this.restoreQueue = null;
+      const previous = new Set(this.voices.filter((v) => v.end === Infinity).map((v) => v.kind));
+      for (const v of this.voices) {
+        this.retire(v, 0.12);
+        if (!v.hidden) v.hiddenAt = t;
+        v.hidden = true;
+        v.end = v.hiddenAt + 0.12;
+      }
+      for (let i = 0; i < s.count; i++) this.add(i, true, previous);
+      this.refresh = false;
+      this.manualAllowed = t + 0.12;
+      this.allowed = t + 8;
+      this.next = this.allowed + (0.65 + Math.random() * 0.7) * (2 + (1 - s.rate * 0.01) ** 2 * 160);
+      this.publish = 0;
+    }
     if (this.restoreQueue && t >= this.allowed) {
       const v = this.restoreQueue.shift();
-      for (const old of this.voices) if (old.end === Infinity && old.slot === v.slot) old.end = t + 7;
+      for (const old of this.voices) if (old.end === Infinity && old.slot === v.slot) this.retire(old);
       if (!v.remove) this.voices.push(this.makeVoice(v.slot, v.kind, v.hz, v.angle, 5));
       this.allowed = t + 8;
       if (!this.restoreQueue.length) {
@@ -191,9 +237,9 @@ class Humshift extends AudioWorkletProcessor {
         this.next = this.allowed + (0.65 + Math.random() * 0.7) * (2 + (1 - s.rate * 0.01) ** 2 * 160);
       }
     } else if (!this.restoreQueue) {
-      const manual = this.refresh && t >= this.allowed,
-        due = t >= this.allowed && (manual || t >= this.next),
-        target = this.turn % s.count;
+      const due = t >= this.allowed && t >= this.next,
+        target = this.turn % s.count,
+        previous = new Map();
       if (due) {
         this.refresh = false;
         this.turn = t > 0 ? this.turn + 1 : 1;
@@ -202,23 +248,27 @@ class Humshift extends AudioWorkletProcessor {
       }
       for (const v of this.voices)
         if (v.end === Infinity && (v.slot >= s.count || (due && v.slot === target))) {
-          const tail = !manual && v.slot < s.count && Math.random() < 0.45;
-          v.end = t + (tail ? 17 + Math.random() * 6 : 7);
+          previous.set(v.slot, v.kind);
+          this.retire(v, 6 + Math.random() * 2);
         }
       for (let i = 0; i < s.count; i++)
-        if (!this.voices.some((v) => v.end === Infinity && v.slot === i)) this.add(i);
+        if (!this.voices.some((v) => v.end === Infinity && v.slot === i))
+          this.add(i, false, new Set(previous.has(i) ? [previous.get(i)] : []));
     }
     if (t >= this.publish) {
       this.publish = t + 0.1;
       this.port.postMessage({
         voices: this.voices
-          .filter((v) => v.end === Infinity)
+          .filter((v) => !v.hidden)
           .sort((a, b) => a.slot - b.slot)
           .map((v) => ({
             kind: v.fan < 0 ? v.kind : 12 + v.fan,
             hz: v.baseHz,
             angle: (v.azimuth + v.angle) % TAU,
             slot: v.slot,
+            id: v.id,
+            distance: v.distance,
+            active: !v.departing,
           })),
       });
     }
@@ -234,10 +284,13 @@ class Humshift extends AudioWorkletProcessor {
       v.motionAge += motionDt;
       const age = t - v.born,
         a = v.azimuth + v.angle;
-      let far = 0.45 + 0.34 * Math.sin(a * 1.8) + 0.19 * Math.cos(v.motionAge * 0.098 + v.kind);
-      if (v.end !== Infinity) far = 1.6;
+      const progress = Math.max(0, Math.min(1, (t - (v.departing ? v.retireAt : v.born)) / v.travel));
+      const settledDistance = 0.55 + 0.12 * Math.sin(v.motionAge * 0.12 + v.kind);
+      v.distance = v.departing ? v.retireDistance + (1.15 - v.retireDistance) * progress : v.fromDistance + (settledDistance - v.fromDistance) * progress;
+      v.gain = v.departing ? v.retireGain * (1 - progress) : Math.min(1, age / v.fade);
+      const far = v.distance;
       v.rear += ((s.orbit ? 0.5 - 0.5 * Math.cos(a) : 0) * this.spread - v.rear) * smooth;
-      v.depth += (far - v.depth) * smooth * 0.45;
+      v.depth = far;
       v.pan += (Math.sin(a) * this.spread - v.pan) * smooth;
       const freq =
         v.baseHz *
@@ -248,10 +301,9 @@ class Humshift extends AudioWorkletProcessor {
       v.speed = (freq * TAU) / sampleRate;
       const cutoff = v.fan < 0 ? CUT[v.kind] : 1800 + RES[v.fan] * 1.3;
       v.filter = 1 - Math.exp((-6.28 * cutoff) / sampleRate / (1 + v.depth * v.depth * 3));
-      const env = Math.max(0, Math.min(1, age / v.fade, (v.end - t) / 5)),
-        band = (v.kind % 2 === 0 ? s.bass : s.buzz) * 0.01;
+      const band = (v.kind % 2 === 0 ? s.bass : s.buzz) * 0.01;
       v.level +=
-        ((band * env) / (1 + 2.7 * v.depth * v.depth) / Math.sqrt(Math.max(1, total)) - v.level) * smooth;
+        (band / (1 + 2.7 * v.depth * v.depth) / Math.sqrt(Math.max(1, total)) - v.level) * smooth;
     }
   }
   sample(v) {
@@ -297,7 +349,8 @@ class Humshift extends AudioWorkletProcessor {
       let l = 0,
         r = 0;
       for (const v of this.voices) {
-        const x = this.sample(v) * v.level,
+        const resetFade = v.hidden ? Math.max(0, 1 - (this.time - v.hiddenAt) / 0.12) : 1;
+        const x = this.sample(v) * v.level * v.gain * resetFade,
           h = v.history;
         h[v.index] = x;
         const lag = ((Math.abs(v.pan) * 28) / 44100) * sampleRate,

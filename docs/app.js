@@ -259,19 +259,25 @@
   }
   function renderSources() {
     const radar = $("radar"), wrapper = radar.parentElement, sources = $("sources");
-    const entries = (voices.length ? voices : preview).map((voice, i) => {
-      const el = document.createElement("div"), dot = document.createElement("div"), label = document.createElement("span");
-      const angle = Number(voice.angle) || 0, radius = 30 + (i % 3) * 5;
+    const existing = new Map(Array.from(sources.children, (el) => [el.dataset.id, el]));
+    const entries = (voices.length ? voices.filter((v) => !Number.isFinite(v.distance) || v.distance <= 1) : preview).map((voice, i) => {
+      const id = String(voice.id ?? `preview-${i}`);
+      const el = existing.get(id) || document.createElement("div"), dot = el.firstElementChild || document.createElement("div"), label = el.lastElementChild || document.createElement("span");
+      el.dataset.id = id;
+      const angle = Number(voice.angle) || 0, radius = 44 * (Number.isFinite(voice.distance) ? voice.distance : 0.7);
       el.className = "source";
       el.style.left = 50 + Math.sin(angle) * radius + "%";
       el.style.top = 50 - Math.cos(angle) * radius + "%";
+      el.style.opacity = Number.isFinite(voice.distance) ? Math.min(1, Math.max(0, (1 - voice.distance) / 0.12)) : 1;
       dot.className = "source-dot";
       label.className = "source-label";
       label.textContent = t("names")[voice.kind] || "";
       el.append(dot, label);
       return { el, dot, label };
     });
-    sources.replaceChildren(...entries.map((entry) => entry.el));
+    const visible = new Set(entries.map((entry) => entry.el));
+    for (const el of Array.from(sources.children)) if (!visible.has(el)) el.remove();
+    for (const { el } of entries) if (el.parentElement !== sources) sources.append(el);
     const bounds = wrapper.getBoundingClientRect();
     const obstacles = entries.map(({ dot }) => dot.getBoundingClientRect());
     obstacles.push(radar.querySelector(".listener").getBoundingClientRect());
@@ -436,7 +442,7 @@
     favorites.push({
       name: `${t("mix")} ${favorites.length + 1}`,
       settings: { ...settings },
-      voices: JSON.parse(JSON.stringify(voices)),
+      voices: voices.filter((v) => v.active !== false).map(({ kind, hz, angle, slot }) => ({ kind, hz, angle, slot })),
     });
     write("favorites", favorites);
     renderFavorites();
