@@ -4,6 +4,10 @@ using System.Drawing;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Reflection;
+
+[assembly: AssemblyVersion("0.13.0.0")]
+[assembly: AssemblyFileVersion("0.13.0.0")]
 
 class Output {
     [StructLayout(LayoutKind.Sequential, Pack=2)]
@@ -52,6 +56,17 @@ class Output {
 }
 
 partial class App:Form {
+    bool startHidden;
+    internal void StartHidden(){startHidden=true;}
+    protected override void SetVisibleCore(bool value){
+        if(startHidden && value){startHidden=false; value=false;}
+        base.SetVisibleCore(value);
+    }
+    internal int Command(int operation){
+        if(operation==1){ToggleTransport();return 10;}
+        if(operation==2)return e.Playing?11:12;
+        return 0;
+    }
     Engine e=new Engine(Environment.TickCount);
     Output output;
     Thread worker;
@@ -174,5 +189,20 @@ partial class App:Form {
             else if(v>=sliders[i-1].Minimum&&v<=sliders[i-1].Maximum)sliders[i-1].Value=v;
         }
     }
-    [STAThread] static void Main(){Application.EnableVisualStyles();Application.Run(new App(false));}
+    [STAThread] static int Main(string[] args){
+        if(args.Length>1)return 2;
+        if(args.Length==1 && args[0]=="--toggle")return PlaybackCommand.Send(1);
+        if(args.Length==1 && args[0]=="--status")return PlaybackCommand.Send(2);
+        if(args.Length==1 && args[0]!="--start-in-tray")return 2;
+        bool created;
+        using(var mutex=new Mutex(true,"Local\\Humshift.Playback.0.13",out created)){
+            if(!created)return 0;
+            Application.EnableVisualStyles();
+            using(var app=new App(false)){
+                if(args.Length==1)app.StartHidden();
+                using(var receiver=new PlaybackCommand(app))Application.Run(app);
+            }
+        }
+        return 0;
+    }
 }

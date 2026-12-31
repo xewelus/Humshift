@@ -2,14 +2,51 @@ using System;
 using System.IO;
 using System.Text;
 using System.Linq;
+using System.Threading;
+using System.Runtime.InteropServices;
 partial class Engine {
     public void AdvanceTest(double dt){time+=dt;Update(dt);}
     public void HallTest(double l,double r,out double a,out double b){Hall(l,r,out a,out b);}
     public double BassTest {get{return mixBass;}}
 }
 class Check {
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    static void CommandTest(){
+        string name="Humshift.Test."+Guid.NewGuid().ToString("N");
+        Require(PlaybackCommand.Send(1,name)==1);
+        App app=null; Exception error=null;
+        var ready=new ManualResetEvent(false);
+        var thread=new Thread(delegate(){
+            try{
+                using(app=new App(true)){
+                    IntPtr handle=app.Handle;
+                    app.StartHidden();
+                    using(var receiver=new PlaybackCommand(app,name)){
+                        ready.Set();
+                        System.Windows.Forms.Application.Run(app);
+                    }
+                }
+            }catch(Exception ex){error=ex;ready.Set();}
+        });
+        thread.SetApartmentState(ApartmentState.STA);thread.Start();
+        Require(ready.WaitOne(5000)&&error==null);
+        try{
+            IntPtr foreground=GetForegroundWindow();
+            Require(PlaybackCommand.Send(2,name)==4);
+            Require(PlaybackCommand.Send(1,name)==0&&PlaybackCommand.Send(2,name)==0);
+            Require(PlaybackCommand.Send(99,name)==3);
+            Require(PlaybackCommand.Send(1,name)==0&&PlaybackCommand.Send(2,name)==4);
+            Require(!app.Visible&&GetForegroundWindow()==foreground);
+        }finally{
+            app.BeginInvoke((Action)delegate{app.Close();});
+            Require(thread.Join(5000));
+        }
+        Require(error==null&&PlaybackCommand.Send(1,name)==1);
+        Console.WriteLine("Isolated message receiver: status, toggle, invalid operation, hidden form and foreground passed");
+    }
     static void Require(bool ok){if(!ok)throw new Exception("Check failed");}
     [STAThread] static void Main(string[] args){
+        CommandTest();
         if(args.Length==2&&args[0]=="--compare"){Compare(args[1]);return;}
         using(var form=new App(true)){
             var trayFolder=Directory.CreateDirectory("C:/tmp/1d/humshift07").FullName;

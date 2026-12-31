@@ -38,6 +38,8 @@ The browser generates the stereo mix on your device. Settings and saved mixes st
 
 **Keep working.** Minimize to the Windows tray. Left-click the turbine to pause or resume. Right-click to restore the window or exit. Closing the window exits.
 
+**Control playback from a shortcut.** Run `Humshift.exe --toggle` from your shortcut or automation to pause or resume the running player without opening its window. [Windows command reference](specs/playback-command.md)
+
 **Keep your settings.** Close the app before upgrading. Replace only the executable and keep `Humshift.ini` and `Humshift.likes.xml` beside it. If you save a Cathedral mix, use version 0.12.0 or later to open the library. Version 0.7.0 supports only the original four rooms.
 
 <details>
@@ -46,8 +48,8 @@ The browser generates the stereo mix on your device. Settings and saved mixes st
 Use Windows PowerShell or PowerShell 7 on 64-bit Windows with the .NET Framework 4.x compiler. Run from the repository root.
 
 ```powershell
-C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe /nologo /codepage:65001 /optimize+ /target:winexe /win32icon:Humshift.ico /out:Humshift.exe Engine.cs App.cs Favorites.cs Library.cs Languages.cs Tray.cs
-C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe /nologo /codepage:65001 /optimize+ /win32icon:Humshift.ico /out:Check.exe Engine.cs App.cs Favorites.cs Library.cs Check.cs Languages.cs Tray.cs /main:Check
+C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe /nologo /codepage:65001 /optimize+ /target:winexe /win32icon:Humshift.ico /out:Humshift.exe Engine.cs App.cs Favorites.cs Library.cs Languages.cs Tray.cs PlaybackCommand.cs
+C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe /nologo /codepage:65001 /optimize+ /win32icon:Humshift.ico /out:Check.exe Engine.cs App.cs Favorites.cs Library.cs Check.cs Languages.cs Tray.cs PlaybackCommand.cs /main:Check
 ./Check.exe
 ```
 

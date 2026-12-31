@@ -12,6 +12,8 @@ The [main window](../App.cs) and [notification area](../Tray.cs) share one playb
 
 The application caches 16 and 32 pixel icons. Two white bars on a larger dark circle with a mint outline cover the lower right of the original turbine when idle or paused. The application releases native handles after cloning each icon and disposes cached resources during shutdown.
 
+[Control playback from another Windows process](playback-command.md).
+
 ## Verification
 
 [Pause overlay design and local build verification](pause.md).
